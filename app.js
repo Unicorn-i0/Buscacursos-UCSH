@@ -336,9 +336,19 @@ function searchCourses() {
     const query = limpiarTexto(courseSearchInput.value).trim();
     courseResultsDiv.innerHTML = '';
 
-    const cursos = datosCursos.filter(curso => 
-        limpiarTexto(curso.sigla).includes(query) || limpiarTexto(curso.nombre).includes(query)
-    );
+    // Alias de búsqueda: al buscar "cfg", incluye siglas CCD, EHC y EHI
+    const prefijosCfg = ['ccd', 'ehc', 'ehi'];
+    const cursos = datosCursos.filter(curso => {
+        if (!query) return true;
+        const siglaLimpia = limpiarTexto(curso.sigla);
+        const nombreLimpio = limpiarTexto(curso.nombre);
+
+        return (
+            siglaLimpia.includes(query) ||
+            nombreLimpio.includes(query) ||
+            (query === 'cfg' && prefijosCfg.some(prefijo => siglaLimpia.startsWith(prefijo)))
+        );
+    });
     // Profesores: solo con texto escrito; todas las palabras deben aparecer (en cualquier orden)
     const tokens = query.split(/\s+/).filter(Boolean);
     const profesores = tokens.length
@@ -396,3 +406,4 @@ function initApp() {
 }
 
 initApp();
+```[cite: 5]
