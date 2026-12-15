@@ -44,7 +44,6 @@ function limpiarTexto(texto) {
     return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-// Índice de profesores: nombre -> secciones que dicta (un campo puede traer varios separados por ";")
 const indiceProfesores = (() => {
     const mapa = new Map();
     datosCursos.forEach(curso => curso.secciones.forEach(seccion => {
