@@ -1,10 +1,6 @@
-// ==========================================================
-// 1. CONFIGURACIÓN Y ESTRUCTURAS DE DATOS GLOBALES
-// ==========================================================
-
 const ALMUERZO_DURACION = 60; 
-const ALMUERZO_INICIO = 14 * 60 + 20; // 14:20 PM
-const ALMUERZO_FIN = 15 * 60 + 20;    // 15:20 PM
+const ALMUERZO_INICIO = 14 * 60 + 20;
+const ALMUERZO_FIN = 15 * 60 + 20;
 
 const TIME_SLOTS = [
     { start: "08:30", end: "10:00" }, 
@@ -26,10 +22,6 @@ const courseSearchInput = document.getElementById('course-search');
 const courseResultsDiv = document.getElementById('course-results');
 const sectionSelectionDiv = document.getElementById('section-selection');
 const selectedCoursesList = document.getElementById('selected-courses');
-
-// ==========================================================
-// 2. UTILIDADES
-// ==========================================================
 
 function timeToMinutes(timeStr) {
     const [hours, minutes] = timeStr.split(':').map(Number);
@@ -66,10 +58,6 @@ const indiceProfesores = (() => {
     return [...mapa.values()].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'));
 })();
 
-// ==========================================================
-// 3. GENERACIÓN DEL HORARIO
-// ==========================================================
-
 function generateScheduleGrid() {
     scheduleTableBody.innerHTML = ''; 
     TIME_SLOTS.forEach(slot => {
@@ -97,10 +85,6 @@ function generateScheduleGrid() {
         scheduleTableBody.appendChild(row);
     });
 }
-
-// ==========================================================
-// 4. LÓGICA DE TOPES Y ALERTAS
-// ==========================================================
 
 function checkConflict(nuevoBloque) {
     const inicioNuevo = timeToMinutes(nuevoBloque.inicio);
@@ -150,10 +134,6 @@ function obtenerListadoDeConflictos(seccion, cursoSigla) {
     return conflictos;
 }
 
-// ==========================================================
-// 5. MANEJO DE SELECCIÓN Y PREVISUALIZACIÓN
-// ==========================================================
-
 function formatScheduleSummary(horario) {
     return horario.map(bloque => `${bloque.dia}: ${bloque.inicio}-${bloque.fin} (${bloque.tipo})`).join(' | ');
 }
@@ -185,7 +165,6 @@ function crearOpcionSeccion(curso, seccion, tituloLinea, textoBoton) {
             const cell = scheduleTableBody.querySelector(`td[data-day="${bloque.dia}"][data-slot-time="${slotStartTime}"]`);
             
             if (cell && !cell.classList.contains('lunch-break')) {
-                // AQUÍ ESTÁ LA MAGIA: Comprueba el conflicto bloque por bloque, no por sección entera
                 const blockConflict = checkConflict({ ...bloque, sigla: curso.sigla, seccionId: seccion.id });
                 
                 const previewDiv = document.createElement('div');
@@ -210,7 +189,6 @@ function crearOpcionSeccion(curso, seccion, tituloLinea, textoBoton) {
         sectionContainer.addEventListener('mouseleave', removePreview);
     }
     
-    // CORRECCIÓN DEL MENSAJE: Ahora nombra ambos cursos involucrados
     button.onclick = () => {
         removePreview(); 
         const listaTope = obtenerListadoDeConflictos(seccion, curso.sigla);
@@ -237,7 +215,6 @@ function crearOpcionSeccion(curso, seccion, tituloLinea, textoBoton) {
 }
 
 function displaySections(curso, carrera) {
-    // carrera (opcional): muestra solo las secciones de esa carrera ('' = secciones sin carrera informada)
     const secciones = carrera === undefined
         ? curso.secciones
         : curso.secciones.filter(s => carrera === '' ? carrerasDeSeccion(s).length === 0 : carrerasDeSeccion(s).includes(carrera));
@@ -273,10 +250,6 @@ function removeCourse(sigla, seccionId) {
     renderSchedule(); 
     renderSelectedList();
 }
-
-// ==========================================================
-// 6. RENDERIZADO Y BUSCADOR
-// ==========================================================
 
 function renderSchedule() {
     scheduleTableBody.querySelectorAll('td:not(.time-label):not(.lunch-break)').forEach(cell => cell.innerHTML = '');
@@ -336,10 +309,6 @@ function renderSelectedList() {
     });
 }
 
-// ==========================================================
-// OPTATIVOS: cursos cuyo nombre empieza con "O." (o marcados con optativo: true en data.js).
-// La carrera de cada sección viene en seccion.carrera (varias separadas por ";").
-// ==========================================================
 const REGEX_OPTATIVO = /^optativ[oa]s?$/;
 
 function esOptativo(curso) {
@@ -350,13 +319,12 @@ function carrerasDeSeccion(seccion) {
     return (seccion.carrera || '').split(';').map(c => c.trim()).filter(Boolean);
 }
 
-// "371-ENFERMERIA (DIURNA)" -> "ENFERMERIA (DIURNA)"
 function etiquetaCarrera(carrera) {
     return carrera.replace(/^\d+\s*-\s*/, '');
 }
 
 function mostrarOptativos(tokens) {
-    const grupos = new Map();   // carrera -> { etiqueta, cursos }
+    const grupos = new Map();
     datosCursos.filter(esOptativo).forEach(curso => {
         const carreras = new Set();
         curso.secciones.forEach(s => {
@@ -392,9 +360,6 @@ function mostrarOptativos(tokens) {
             });
         });
 }
-
-// Alias de búsqueda: al escribir la clave (en minúsculas) se muestran los cursos cuya sigla parte con estos prefijos.
-// CFG = Formación General: EHC, EHI y CCD. Para agregar otro alias, añade una línea aquí.
 const ALIAS_BUSQUEDA = {
     cfg: ['EHC', 'EHI', 'CCD']
 };
@@ -404,14 +369,12 @@ function searchCourses() {
     const query = limpiarTexto(courseSearchInput.value).trim();
     courseResultsDiv.innerHTML = '';
 
-    // "optativo": lista los optativos agrupados por carrera; el resto de las palabras filtra por sigla, nombre o carrera
     const palabras = query.split(/\s+/).filter(Boolean);
     if (palabras.some(t => REGEX_OPTATIVO.test(t))) {
         mostrarOptativos(palabras.filter(t => !REGEX_OPTATIVO.test(t)));
         return;
     }
 
-    // Alias: palabras como "cfg" se reemplazan por un grupo de siglas (ver ALIAS_BUSQUEDA)
     const prefijosAlias = [];
     const tokens = palabras.filter(t => {
         if (ALIAS_BUSQUEDA[t]) { prefijosAlias.push(...ALIAS_BUSQUEDA[t]); return false; }
@@ -420,7 +383,6 @@ function searchCourses() {
 
     let cursos;
     if (prefijosAlias.length) {
-        // Cursos cuya sigla parte con alguno de los prefijos; el resto de las palabras (si hay) filtra por sigla o nombre
         cursos = datosCursos
             .filter(curso => prefijosAlias.some(p => curso.sigla.toUpperCase().startsWith(p))
                 && tokens.every(t => limpiarTexto(curso.sigla + ' ' + curso.nombre).includes(t)))
@@ -430,7 +392,6 @@ function searchCourses() {
             limpiarTexto(curso.sigla).includes(query) || limpiarTexto(curso.nombre).includes(query)
         );
     }
-    // Profesores: solo con texto escrito; todas las palabras deben aparecer (en cualquier orden)
     const profesores = tokens.length
         ? indiceProfesores.filter(p => tokens.every(t => p.norm.includes(t)))
         : [];
